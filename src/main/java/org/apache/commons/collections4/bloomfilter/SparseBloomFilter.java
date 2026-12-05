@@ -144,17 +144,17 @@ public final class SparseBloomFilter implements BloomFilter<SparseBloomFilter> {
     @Override
     public boolean merge(final IndexExtractor indexExtractor) {
         Objects.requireNonNull(indexExtractor, "indexExtractor");
-        indexExtractor.processIndices(this::add);
-        if (!indices.isEmpty()) {
-            if (indices.last() >= shape.getNumberOfBits()) {
-                throw new IllegalArgumentException(String.format("Value in list %s is greater than maximum value (%s)",
-                        indices.last(), shape.getNumberOfBits() - 1));
+        // Validate each index before it is stored so a rejected merge never leaves an invalid index in the filter.
+        indexExtractor.processIndices(idx -> {
+            if (idx < 0) {
+                throw new IllegalArgumentException(String.format("Value in list %s is less than 0", idx));
             }
-            if (indices.first() < 0) {
+            if (idx >= shape.getNumberOfBits()) {
                 throw new IllegalArgumentException(
-                        String.format("Value in list %s is less than 0", indices.first()));
+                        String.format("Value in list %s is greater than maximum value (%s)", idx, shape.getNumberOfBits() - 1));
             }
-        }
+            return add(idx);
+        });
         return true;
     }
 
