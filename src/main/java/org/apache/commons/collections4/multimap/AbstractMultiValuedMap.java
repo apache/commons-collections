@@ -344,6 +344,18 @@ public abstract class AbstractMultiValuedMap<K, V> implements MultiValuedMap<K, 
             it.remove();
         }
 
+        /**
+         * Sets the value of the current entry by delegating to its {@link Entry#setValue(Object)}.
+         * <p>
+         * The entries that {@link AbstractMultiValuedMap#entries()} returns by default are read-only, so they throw an
+         * {@link UnsupportedOperationException}. A subclass that overrides {@code entries()} may return entries that support replacing their value.
+         * </p>
+         *
+         * @param value The new value.
+         * @return The previous value.
+         * @throws IllegalStateException if {@link #next()} has not been called yet.
+         * @throws UnsupportedOperationException if the current entry does not support replacing its value.
+         */
         @Override
         public V setValue(final V value) {
             if (current == null) {
@@ -747,6 +759,14 @@ public abstract class AbstractMultiValuedMap<K, V> implements MultiValuedMap<K, 
         return getMap().keySet();
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The returned iterator passes {@link MapIterator#setValue(Object)} on to the current entry of {@link #entries()}. The entries this class returns
+     * by default are read-only, so {@code setValue} throws an {@link UnsupportedOperationException} unless a subclass overrides {@code entries()}
+     * to return entries that support replacing their value.
+     * </p>
+     */
     @Override
     public MapIterator<K, V> mapIterator() {
         if (isEmpty()) {
