@@ -137,6 +137,26 @@ public class PatriciaTrieTest<V> extends AbstractSortedMapTest<String, V> {
     }
 
     @Test
+    void testLastKeyWithOnlyEmptyKey() {
+        final PatriciaTrie<String> trie = new PatriciaTrie<>();
+        assertNull(trie.lastEntry());
+        assertThrows(NoSuchElementException.class, trie::lastKey);
+        trie.put("", "root");
+        assertEquals("", trie.firstKey());
+        assertEquals("", trie.lastKey());
+        assertEquals("", trie.lastEntry().getKey());
+        assertEquals("", trie.tailMap("").lastKey());
+        assertEquals("", trie.prefixMap("").lastKey());
+        trie.put("a", "A");
+        assertEquals("a", trie.lastKey());
+        trie.remove("a");
+        assertEquals("", trie.lastKey());
+        trie.remove("");
+        assertNull(trie.lastEntry());
+        assertThrows(NoSuchElementException.class, trie::lastKey);
+    }
+
+    @Test
     public void testControlCharactersRegression() {
         final String[] keys = {
             "",
