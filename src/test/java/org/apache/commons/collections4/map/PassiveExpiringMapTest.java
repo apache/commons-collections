@@ -413,6 +413,23 @@ public class PassiveExpiringMapTest<K, V> extends AbstractMapTest<PassiveExpirin
     }
 
     @Test
+    void testRemoveAfterExpiry() {
+        final Map<String, String> map = new PassiveExpiringMap<>(0);
+        map.put("key", "value");
+        // The entry has already expired, so remove must behave like get.
+        assertNull(map.remove("key"));
+        assertTrue(map.isEmpty());
+    }
+
+    @Test
+    void testRemoveBeforeExpiry() {
+        final Map<String, String> map = new PassiveExpiringMap<>(-1);
+        map.put("key", "value");
+        assertEquals("value", map.remove("key"));
+        assertNull(map.remove("key"));
+    }
+
+    @Test
     void testSize() {
         final Map<Integer, String> m = makeTestMap();
         assertEquals(3, m.size());
