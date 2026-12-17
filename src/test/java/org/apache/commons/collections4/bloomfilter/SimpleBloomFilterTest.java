@@ -16,7 +16,10 @@
  */
 package org.apache.commons.collections4.bloomfilter;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -38,6 +41,28 @@ class SimpleBloomFilterTest extends AbstractBloomFilterTest<SimpleBloomFilter> {
         // shape expects 2 longs we are sending 1.
         final BitMapExtractor bitMapExtractor = p -> p.test(2L);
         assertTrue(filter.merge(bitMapExtractor));
+        assertEquals(1, filter.cardinality());
+    }
+
+    @Test
+    void testRejectedIndexMergeKeepsCardinalityConsistent() {
+        final SimpleBloomFilter filter = createEmptyFilter(Shape.fromKM(3, 100));
+        assertEquals(0, filter.cardinality());
+        final int limit = filter.getShape().getNumberOfBits();
+        assertThrows(IllegalArgumentException.class, () -> filter.merge(IndexExtractor.fromIndexArray(1, 2, limit)));
+        // The valid indices before the bad one were merged, so the cached cardinality must reflect them.
+        assertEquals(2, filter.cardinality());
+        assertFalse(filter.isEmpty());
+    }
+
+    @Test
+    void testRejectedBitMapMergeDoesNotSetBitsBeyondShape() {
+        final SimpleBloomFilter filter = createEmptyFilter(Shape.fromKM(3, 100));
+        assertEquals(0, filter.cardinality());
+        // Bit 104 is not a valid index for a 100 bit shape.
+        final BitMapExtractor extractor = BitMapExtractor.fromBitMapArray(1L, 1L << 40);
+        assertThrows(IllegalArgumentException.class, () -> filter.merge(extractor));
+        assertArrayEquals(new long[] {1L, 0L}, filter.asBitMapArray());
         assertEquals(1, filter.cardinality());
     }
 }

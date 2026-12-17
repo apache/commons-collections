@@ -16,8 +16,10 @@
  */
 package org.apache.commons.collections4.bloomfilter;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -88,5 +90,15 @@ class SparseBloomFilterTest extends AbstractBloomFilterTest<SparseBloomFilter> {
         bf2.merge(TestingHashers.FROM1);
         bf1.merge(bf2);
         assertTrue(bf2.processBitMapPairs(bf1, (x, y) -> x == y));
+    }
+
+    @Test
+    void testRejectedMergeDoesNotStoreInvalidIndices() {
+        final SparseBloomFilter filter = createEmptyFilter(Shape.fromKM(3, 100));
+        assertThrows(IllegalArgumentException.class, () -> filter.merge(IndexExtractor.fromIndexArray(1, 2, 100)));
+        assertThrows(IllegalArgumentException.class, () -> filter.merge(IndexExtractor.fromIndexArray(3, -5)));
+        // Only valid indices may remain, so the filter is still usable.
+        assertArrayEquals(new int[] {1, 2, 3}, filter.asIndexArray());
+        assertEquals(2, filter.asBitMapArray().length);
     }
 }

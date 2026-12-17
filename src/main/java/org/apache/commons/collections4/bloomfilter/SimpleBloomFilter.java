@@ -120,23 +120,22 @@ public final class SimpleBloomFilter implements BloomFilter<SimpleBloomFilter> {
     @Override
     public boolean merge(final BitMapExtractor bitMapExtractor) {
         Objects.requireNonNull(bitMapExtractor, "bitMapExtractor");
+        // The cached cardinality must be invalidated even if the merge fails part way through.
+        cardinality = -1;
         try {
             final int[] idx = new int[1];
+            final int last = bitMap.length - 1;
+            final int excessBits = shape.getNumberOfBits() & (Long.SIZE - 1);
             bitMapExtractor.processBitMaps(value -> {
-                bitMap[idx[0]++] |= value;
-                return true;
-            });
-            // idx[0] will be limit+1 so decrement it
-            idx[0]--;
-            final int idxLimit = BitMaps.getLongIndex(shape.getNumberOfBits());
-            if (idxLimit == idx[0]) {
-                final long excess = bitMap[idxLimit] >> shape.getNumberOfBits();
-                if (excess != 0) {
+                final int i = idx[0]++;
+                // Reject bits above the shape's limit before they are merged.
+                if (i == last && excessBits != 0 && value >>> excessBits != 0) {
                     throw new IllegalArgumentException(
                             String.format("BitMapExtractor set a bit higher than the limit for the shape: %s", shape.getNumberOfBits()));
                 }
-            }
-            cardinality = -1;
+                bitMap[i] |= value;
+                return true;
+            });
         } catch (final IndexOutOfBoundsException e) {
             throw new IllegalArgumentException(String.format("BitMapExtractor should send at most %s maps", bitMap.length), e);
         }
@@ -163,6 +162,8 @@ public final class SimpleBloomFilter implements BloomFilter<SimpleBloomFilter> {
     @Override
     public boolean merge(final IndexExtractor indexExtractor) {
         Objects.requireNonNull(indexExtractor, "indexExtractor");
+        // The cached cardinality must be invalidated even if the merge fails part way through.
+        cardinality = -1;
         indexExtractor.processIndices(idx -> {
             if (idx < 0 || idx >= shape.getNumberOfBits()) {
                 throw new IllegalArgumentException(String.format("IndexExtractor should only send values in the range[0,%s)", shape.getNumberOfBits()));
@@ -170,7 +171,6 @@ public final class SimpleBloomFilter implements BloomFilter<SimpleBloomFilter> {
             BitMaps.set(bitMap, idx);
             return true;
         });
-        cardinality = -1;
         return true;
     }
 
