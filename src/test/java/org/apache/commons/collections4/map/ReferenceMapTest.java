@@ -24,8 +24,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -40,6 +44,7 @@ import org.apache.commons.collections4.map.AbstractReferenceMap.ReferenceEntry;
 import org.apache.commons.collections4.map.AbstractReferenceMap.ReferenceStrength;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -308,6 +313,50 @@ public class ReferenceMapTest<K, V> extends AbstractIterableMapTest<K, V> {
         final ReferenceMap<K, V> map = new ReferenceMap<>();
         map.loadFactor = badLoadFactor;
         assertThrows(InvalidObjectException.class, () -> serializeDeserialize(map));
+    }
+
+    /**
+     * A crafted stream can carry a capacity the constructors would never create: not a power of two, or negative.
+     * AbstractReferenceMap.doReadObject must run the value through calculateNewCapacity() like the constructors do,
+     * so the table it allocates stays one the constructors could have built.
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "3, 4",
+        // calculateNewCapacity(-1) allocates a table of 1; adding the entry then regrows it to 2.
+        "-1, 2"
+    })
+    void testDeserializeNormalizesCapacity(final int craftedCapacity, final int expectedTableLength) throws Exception {
+        final ReferenceMap<Object, Object> map = new ReferenceMap<>(ReferenceStrength.HARD, ReferenceStrength.HARD);
+        map.put("1", "1");
+        final byte[] bytes = serialize(map);
+        final ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(bytes)) {
+            private int intsRead;
+
+            @Override
+            public int readInt() throws IOException {
+                final int value = super.readInt();
+                intsRead++;
+                // The first two ints are the key and value reference strengths; the third is the capacity.
+                if (intsRead == 3) {
+                    return craftedCapacity;
+                }
+                return value;
+            }
+        };
+        final ReferenceMap<Object, Object> deserialized = (ReferenceMap<Object, Object>) in.readObject();
+        in.close();
+        assertEquals(1, deserialized.size());
+        assertEquals("1", deserialized.get("1"));
+        assertEquals(expectedTableLength, deserialized.data.length);
+    }
+
+    private byte[] serialize(final ReferenceMap<Object, Object> map) throws IOException {
+        final ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bos)) {
+            out.writeObject(map);
+        }
+        return bos.toByteArray();
     }
 
     @ParameterizedTest

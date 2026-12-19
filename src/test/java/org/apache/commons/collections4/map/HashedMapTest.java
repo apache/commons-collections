@@ -20,10 +20,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -64,6 +70,50 @@ public class HashedMapTest<K, V> extends AbstractIterableMapTest<K, V> {
         final HashedMap<K, V> map = new HashedMap<>();
         map.loadFactor = badLoadFactor;
         assertThrows(InvalidObjectException.class, () -> serializeDeserialize(map));
+    }
+
+    /**
+     * A crafted stream can carry a capacity the constructors would never create: not a power of two, or negative.
+     * AbstractHashedMap.doReadObject must run the value through calculateNewCapacity() like the constructors do,
+     * so the table it allocates stays one the constructors could have built.
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "3, 4",
+        // calculateNewCapacity(-1) allocates a table of 1; adding the entry then regrows it to 2.
+        "-1, 2"
+    })
+    void testDeserializeNormalizesCapacity(final int craftedCapacity, final int expectedTableLength) throws Exception {
+        final HashedMap<K, V> map = new HashedMap<>();
+        map.put((K) "1", (V) "1");
+        final byte[] bytes = serialize(map);
+        final ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(bytes)) {
+            private boolean firstInt = true;
+
+            @Override
+            public int readInt() throws IOException {
+                final int value = super.readInt();
+                if (firstInt) {
+                    firstInt = false;
+                    return craftedCapacity;
+                }
+                return value;
+            }
+        };
+        @SuppressWarnings("unchecked")
+        final HashedMap<K, V> deserialized = (HashedMap<K, V>) in.readObject();
+        in.close();
+        assertEquals(1, deserialized.size());
+        assertEquals("1", deserialized.get("1"));
+        assertEquals(expectedTableLength, deserialized.data.length);
+    }
+
+    private byte[] serialize(final HashedMap<K, V> map) throws IOException {
+        final ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bos)) {
+            out.writeObject(map);
+        }
+        return bos.toByteArray();
     }
 
 //    void testCreate() throws Exception {
