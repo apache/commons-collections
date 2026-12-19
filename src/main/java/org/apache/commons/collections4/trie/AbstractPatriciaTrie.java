@@ -1679,7 +1679,9 @@ public abstract class AbstractPatriciaTrie<K, V> extends AbstractBitwiseTrie<K, 
      * @since 4.6.0
      */
     public TrieEntry<K, V> lastEntry() {
-        return followRight(root.left);
+        final TrieEntry<K, V> entry = followRight(root.left);
+        // followRight() finds no entry when the root, which holds the empty key, is the only node
+        return entry == null && !root.isEmpty() ? root : entry;
     }
 
     @Override
