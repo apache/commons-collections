@@ -829,7 +829,7 @@ public abstract class AbstractReferenceMap<K, V> extends AbstractHashedMap<K, V>
         if (loadFactor <= 0.0f || Float.isNaN(loadFactor)) {
             throw new InvalidObjectException("Load factor must be greater than 0");
         }
-        final int capacity = in.readInt();
+        final int capacity = calculateNewCapacity(in.readInt());
         init();
         data = new HashEntry[capacity];
 

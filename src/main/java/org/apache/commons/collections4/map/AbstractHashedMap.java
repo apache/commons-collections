@@ -947,7 +947,7 @@ public class AbstractHashedMap<K, V> extends AbstractMap<K, V> implements Iterab
         if (loadFactor <= 0.0f || Float.isNaN(loadFactor)) {
             throw new InvalidObjectException("Load factor must be greater than 0");
         }
-        final int capacity = in.readInt();
+        final int capacity = calculateNewCapacity(in.readInt());
         final int size = in.readInt();
         init();
         threshold = calculateThreshold(capacity, loadFactor);
