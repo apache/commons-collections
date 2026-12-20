@@ -879,11 +879,17 @@ public class PassiveExpiringMap<K, V>
 
     /**
      * Normal {@link Map#remove(Object)} behavior with the addition of removing
-     * any expiration entry as well.
+     * any expiration entry as well. If the entry has expired, it is removed
+     * and {@code null} is returned, consistent with {@link #get(Object)}.
      * {@inheritDoc}
      */
     @Override
     public V remove(final Object key) {
+        if (isExpired(now(), expirationMap.get(key))) {
+            expirationMap.remove(key);
+            super.remove(key);
+            return null;
+        }
         expirationMap.remove(key);
         return super.remove(key);
     }
@@ -916,7 +922,8 @@ public class PassiveExpiringMap<K, V>
     private void removeIfExpired(final Object key, final long nowMillis) {
         final Long expirationTimeObject = expirationMap.get(key);
         if (isExpired(nowMillis, expirationTimeObject)) {
-            remove(key);
+            expirationMap.remove(key);
+            super.remove(key);
         }
     }
 
