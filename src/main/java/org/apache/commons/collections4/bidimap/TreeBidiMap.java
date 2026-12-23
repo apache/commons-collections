@@ -1371,7 +1371,7 @@ public class TreeBidiMap<K extends Comparable<K>, V extends Comparable<V>>
         while (currentNode != null
             && currentNode != rootNode[dataElement.ordinal()]
             && isRed(currentNode.getParent(dataElement), dataElement)) {
-            if (currentNode.isLeftChild(dataElement)) {
+            if (currentNode.getParent(dataElement).isLeftChild(dataElement)) {
                 final Node<K, V> y = getRightChild(getGrandParent(currentNode, dataElement), dataElement);
 
                 if (isRed(y, dataElement)) {
@@ -1381,7 +1381,6 @@ public class TreeBidiMap<K extends Comparable<K>, V extends Comparable<V>>
 
                     currentNode = getGrandParent(currentNode, dataElement);
                 } else {
-                    //dead code?
                     if (currentNode.isRightChild(dataElement)) {
                         currentNode = getParent(currentNode, dataElement);
 
@@ -1407,7 +1406,6 @@ public class TreeBidiMap<K extends Comparable<K>, V extends Comparable<V>>
 
                     currentNode = getGrandParent(currentNode, dataElement);
                 } else {
-                    //dead code?
                     if (currentNode.isLeftChild(dataElement)) {
                         currentNode = getParent(currentNode, dataElement);
 
