@@ -176,7 +176,7 @@ public abstract class AbstractListValuedMap<K, V> extends AbstractMultiValuedMap
 
         @Override
         public int hashCode() {
-            final List<V> list = getMapping();
+            final List<V> list = ListUtils.emptyIfNull(getMapping());
             return ListUtils.hashCodeForList(list);
         }
 

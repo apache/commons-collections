@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.ListIterator;
@@ -163,6 +164,19 @@ public class ArrayListValuedHashMapTest<K, V> extends AbstractMultiValuedMapTest
         map2.put("b", "b1");
         assertNotSame(map1, map2);
         assertNotSame(map1.hashCode(), map2.hashCode());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void testAbsentKeyWrappedListEqualsAndHashCodeContract() {
+        final ListValuedMap<K, V> listMap = makeObject();
+        final List<V> emptyWrapped = listMap.get((K) "missing");
+        final List<V> emptyList = Collections.emptyList();
+
+        assertEquals(emptyList, emptyWrapped);
+        assertEquals(emptyWrapped, emptyList);
+        assertEquals(emptyList.hashCode(), emptyWrapped.hashCode());
+        assertEquals(1, emptyWrapped.hashCode());
     }
 
     @Test
