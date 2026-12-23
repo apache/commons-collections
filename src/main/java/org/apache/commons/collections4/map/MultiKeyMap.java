@@ -149,7 +149,9 @@ public class MultiKeyMap<K, V> extends AbstractMapDecorator<MultiKey<? extends K
     @Override
     public MultiKeyMap<K, V> clone() {
         try {
-            return (MultiKeyMap<K, V>) super.clone();
+            final MultiKeyMap<K, V> cloned = (MultiKeyMap<K, V>) super.clone();
+            cloned.map = decorated().clone();
+            return cloned;
         } catch (final CloneNotSupportedException e) {
             throw new UnsupportedOperationException(e);
         }

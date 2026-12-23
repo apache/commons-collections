@@ -185,6 +185,31 @@ public class MultiKeyMapTest<K, V> extends AbstractIterableMapTest<MultiKey<? ex
         assertEquals(2, cloned.size());
         assertTrue(cloned.containsKey(I1, I4));
         assertTrue(cloned.containsKey(I1, I5));
+        assertFalse(cloned.containsKey(I1, I3));
+        // Original map must not be mutated when the clone is modified
+        assertEquals(2, map.size());
+        assertTrue(map.containsKey(I1, I3));
+        assertTrue(map.containsKey(I1, I4));
+        assertFalse(map.containsKey(I1, I5));
+    }
+
+    @Test
+    void testCloneIsIndependent() {
+        final MultiKeyMap<String, String> original = new MultiKeyMap<>();
+        original.put("k1", "k2", "v1");
+
+        final MultiKeyMap<String, String> cloned = original.clone();
+        assertEquals(original, cloned);
+
+        cloned.put("k3", "k4", "v2");
+        cloned.put("k1", "k2", "v1-modified");
+
+        assertEquals(1, original.size());
+        assertEquals("v1", original.get("k1", "k2"));
+        assertFalse(original.containsKey("k3", "k4"));
+        assertEquals(2, cloned.size());
+        assertEquals("v1-modified", cloned.get("k1", "k2"));
+        assertEquals("v2", cloned.get("k3", "k4"));
     }
 
     @Test
