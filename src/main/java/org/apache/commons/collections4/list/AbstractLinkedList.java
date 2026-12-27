@@ -367,11 +367,6 @@ public abstract class AbstractLinkedList<E> implements List<E> {
             checkModCount();
             return size;
         }
-
-        @Override
-        public List<E> subList(final int fromIndexInclusive, final int toIndexExclusive) {
-            return new LinkedSubList<>(parent, fromIndexInclusive + offset, toIndexExclusive + offset);
-        }
     }
 
     /**

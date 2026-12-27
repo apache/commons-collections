@@ -309,4 +309,19 @@ public class DefaultAbstractLinkedListJava21Test<E> extends AbstractListTest<E> 
         assertEquals("[]", sublist.toString());
         assertEquals("[A, E]", list.toString());
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void testSubListOfSubListModification() {
+        resetEmpty();
+        final List<E> list = getCollection();
+        list.addAll(Arrays.asList((E[]) new String[] { "A", "B", "C", "D", "E" }));
+        final List<E> sublist = list.subList(1, 4);
+        sublist.subList(0, 1).clear();
+        assertEquals("[C, D]", sublist.toString());
+        sublist.subList(0, 1).add((E) "X");
+        assertEquals("[C, X, D]", sublist.toString());
+        assertEquals(3, sublist.size());
+        assertEquals("[A, C, X, D, E]", list.toString());
+    }
 }
