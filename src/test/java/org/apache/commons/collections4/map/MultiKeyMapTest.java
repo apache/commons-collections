@@ -24,11 +24,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import java.lang.ref.Reference;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.apache.commons.collections4.MapIterator;
 import org.apache.commons.collections4.keyvalue.MultiKey;
+import org.apache.commons.collections4.map.AbstractReferenceMap.ReferenceStrength;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -125,6 +128,27 @@ public class MultiKeyMapTest<K, V> extends AbstractIterableMapTest<MultiKey<? ex
     @Override
     public MultiKeyMap<K, V> makeObject() {
         return new MultiKeyMap<>();
+    }
+
+    @Test
+    void testClearedReferenceKeys() {
+        final ReferenceMap<MultiKey<? extends Integer>, String> backing = new ReferenceMap<>(ReferenceStrength.WEAK, ReferenceStrength.HARD);
+        final MultiKeyMap<Integer, String> map = MultiKeyMap.multiKeyMap(backing);
+        final MultiKey<Integer> live = new MultiKey<>(I2, I1);
+        map.put(live, "live");
+        for (final MultiKey<Integer> key : Arrays.asList(new MultiKey<>(I1, I2), new MultiKey<>(I1, I2, I3),
+                new MultiKey<>(I1, I2, I3, I4), new MultiKey<>(I1, I2, I3, I4, I5))) {
+            map.put(key, "stale");
+            // Clear without enqueueing so the entry is still in its bucket during lookup.
+            ((Reference<?>) backing.getEntry(key).key).clear();
+        }
+        assertNull(map.get(I1, I2));
+        assertFalse(map.containsKey(I1, I2, I3));
+        assertNull(map.removeMultiKey(I1, I2, I3, I4));
+        assertNull(map.put(I1, I2, I3, I4, I5, "replacement"));
+        // Reversing the components gives the live key the same hash as the first cleared key.
+        assertEquals("live", map.get(I2, I1));
+        assertSame(live, backing.getEntry(live).getKey());
     }
 
     @Test
