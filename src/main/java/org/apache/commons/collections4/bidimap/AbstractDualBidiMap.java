@@ -17,10 +17,13 @@
 package org.apache.commons.collections4.bidimap;
 
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.SortedMap;
 import java.util.function.Predicate;
 
 import org.apache.commons.collections4.BidiMap;
@@ -131,11 +134,7 @@ public abstract class AbstractDualBidiMap<K, V> implements BidiMap<K, V> {
                 throw new IllegalStateException(
                         "Iterator setValue() can only be called after next() and before remove()");
             }
-            if (parent.reverseMap.containsKey(value) &&
-                parent.reverseMap.get(value) != last.getKey()) {
-                throw new IllegalArgumentException(
-                        "Cannot use setValue() when the object being set is already in the map");
-            }
+            parent.checkSetValue(last.getKey(), last.getValue(), value);
             return parent.put(last.getKey(), value);
         }
 
@@ -354,11 +353,7 @@ public abstract class AbstractDualBidiMap<K, V> implements BidiMap<K, V> {
         @Override
         public V setValue(final V value) {
             final K key = getKey();
-            if (parent.reverseMap.containsKey(value) &&
-                parent.reverseMap.get(value) != key) {
-                throw new IllegalArgumentException(
-                        "Cannot use setValue() when the object being set is already in the map");
-            }
+            parent.checkSetValue(key, getValue(), value);
             final V oldValue = parent.put(key, value);
             super.setValue(value);
             return oldValue;
@@ -635,6 +630,27 @@ public abstract class AbstractDualBidiMap<K, V> implements BidiMap<K, V> {
         this.inverseBidiMap = inverseBidiMap;
     }
 
+    /**
+     * Checks that the requested value is unused or belongs to the current mapping.
+     *
+     * @param key the key of the current entry.
+     * @param currentValue the value of the current entry.
+     * @param newValue the requested value.
+     * @throws IllegalArgumentException if the requested value conflicts with another mapping.
+     */
+    final void checkSetValue(final K key, final V currentValue, final V newValue) {
+        if (!reverseMap.containsKey(newValue)) {
+            return;
+        }
+        // A missing mapping and a mapping owned by the null key both return null from get().
+        final K owner = reverseMap.get(newValue);
+        if (!reverseMap.containsKey(currentValue)
+                || owner != reverseMap.get(currentValue)
+                || !isSameKey(key, owner)) {
+            throw new IllegalArgumentException("Cannot use setValue() when the object being set is already in the map");
+        }
+    }
+
     @Override
     public void clear() {
         normalMap.clear();
@@ -699,9 +715,8 @@ public abstract class AbstractDualBidiMap<K, V> implements BidiMap<K, V> {
      * Changes made on the set are reflected in the map.
      * The set supports remove and clear but not add.
      * <p>
-     * The Map Entry setValue() method only allow a new value to be set.
-     * If the value being set is already in the map, an IllegalArgumentException
-     * is thrown (as setValue cannot change the size of the map).
+     * For entries returned by the iterator, {@code setValue} accepts the current value.
+     * It throws {@link IllegalArgumentException} if another key already maps to the requested value.
      * </p>
      *
      * @return The entrySet view
@@ -745,6 +760,30 @@ public abstract class AbstractDualBidiMap<K, V> implements BidiMap<K, V> {
     @Override
     public boolean isEmpty() {
         return normalMap.isEmpty();
+    }
+
+    /**
+     * Tests whether the entry key and the reverse mapping's owner denote the same key in the forward map.
+     *
+     * @param key the entry key.
+     * @param owner the key stored in the reverse map.
+     * @return whether the keys are equivalent.
+     */
+    private boolean isSameKey(final K key, final K owner) {
+        if (key == owner) {
+            return true;
+        }
+        if (!(normalMap instanceof SortedMap)) {
+            return !(normalMap instanceof IdentityHashMap) && Objects.equals(owner, key);
+        }
+        final Comparator<? super K> comparator = ((SortedMap<K, V>) normalMap).comparator();
+        if (comparator != null) {
+            return comparator.compare(owner, key) == 0;
+        }
+        // A sorted map without a comparator uses its keys' natural ordering.
+        @SuppressWarnings("unchecked")
+        final Comparable<? super K> comparable = (Comparable<? super K>) owner;
+        return comparable.compareTo(key) == 0;
     }
 
     // Map views
