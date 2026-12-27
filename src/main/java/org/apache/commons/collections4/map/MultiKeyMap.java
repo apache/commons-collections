@@ -459,6 +459,7 @@ public class MultiKeyMap<K, V> extends AbstractMapDecorator<MultiKey<? extends K
             final Object key1, final Object key2) {
         final MultiKey<? extends K> multi = entry.getKey();
         return
+            multi != null &&
             multi.size() == 2 &&
             Objects.equals(key1, multi.getKey(0)) &&
             Objects.equals(key2, multi.getKey(1));
@@ -477,6 +478,7 @@ public class MultiKeyMap<K, V> extends AbstractMapDecorator<MultiKey<? extends K
                                  final Object key1, final Object key2, final Object key3) {
         final MultiKey<? extends K> multi = entry.getKey();
         return
+            multi != null &&
             multi.size() == 3 &&
             Objects.equals(key1, multi.getKey(0)) &&
             Objects.equals(key2, multi.getKey(1)) &&
@@ -497,6 +499,7 @@ public class MultiKeyMap<K, V> extends AbstractMapDecorator<MultiKey<? extends K
                                  final Object key1, final Object key2, final Object key3, final Object key4) {
         final MultiKey<? extends K> multi = entry.getKey();
         return
+            multi != null &&
             multi.size() == 4 &&
             Objects.equals(key1, multi.getKey(0)) &&
             Objects.equals(key2, multi.getKey(1)) &&
@@ -519,6 +522,7 @@ public class MultiKeyMap<K, V> extends AbstractMapDecorator<MultiKey<? extends K
             final Object key1, final Object key2, final Object key3, final Object key4, final Object key5) {
         final MultiKey<? extends K> multi = entry.getKey();
         return
+            multi != null &&
             multi.size() == 5 &&
             Objects.equals(key1, multi.getKey(0)) &&
             Objects.equals(key2, multi.getKey(1)) &&
