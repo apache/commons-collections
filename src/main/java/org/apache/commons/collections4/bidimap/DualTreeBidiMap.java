@@ -40,8 +40,8 @@ import org.apache.commons.collections4.map.AbstractSortedMapDecorator;
 /**
  * Implements {@link BidiMap} with two {@link TreeMap} instances.
  * <p>
- * The setValue() method on iterators will succeed only if the new value being set is
- * not already in the bidi map.
+ * The iterator's {@code setValue} method accepts the current entry's value.
+ * It throws {@link IllegalArgumentException} if another key already maps to the requested value.
  * </p>
  * <p>
  * When considering whether to use this class, the {@link TreeBidiMap} class should
@@ -146,11 +146,7 @@ public class DualTreeBidiMap<K, V> extends AbstractDualBidiMap<K, V>
                 throw new IllegalStateException(
                         "Iterator setValue() can only be called after next() and before remove()");
             }
-            if (parent.reverseMap.containsKey(value) &&
-                parent.reverseMap.get(value) != last.getKey()) {
-                throw new IllegalArgumentException(
-                        "Cannot use setValue() when the object being set is already in the map");
-            }
+            parent.checkSetValue(last.getKey(), last.getValue(), value);
             final V oldValue = parent.put(last.getKey(), value);
             // Map.Entry specifies that the behavior is undefined when the backing map
             // has been modified (as we did with the put), so we also set the value
