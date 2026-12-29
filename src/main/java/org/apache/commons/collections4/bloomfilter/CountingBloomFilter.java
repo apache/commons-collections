@@ -348,7 +348,7 @@ public interface CountingBloomFilter extends BloomFilter<CountingBloomFilter>, C
     boolean subtract(CellExtractor other);
 
     /**
-     * The default implementation is a no-op since the counting bloom filter returns an unique IndexExtractor by default.
+     * The default implementation is a no-op since the counting bloom filter returns a unique IndexExtractor by default.
      *
      * @return this counting Bloom filter.
      */
