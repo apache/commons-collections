@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.InvalidObjectException;
+import java.io.ObjectStreamConstants;
 import java.util.Arrays;
 
 import org.apache.commons.collections4.MultiSet;
@@ -74,6 +75,17 @@ public class HashMultiSetTest<T> extends AbstractMultiSetTest<T> {
     }
 
     @Test
+    void testDeserializeRejectsNegativeEntryCount() throws Exception {
+        final HashMultiSet<String> set = new HashMultiSet<>();
+        set.add("X");
+        set.add("Y");
+        final byte[] bytes = serialize(set);
+        // the number of entries is the only int with this value in the stream
+        replaceInt(bytes, 2, -2);
+        assertThrows(InvalidObjectException.class, () -> deserialize(bytes));
+    }
+
+    @Test
     void testDeserializeRejectsNonPositiveCount() throws Exception {
         final int marker = 0x11223344;
         final HashMultiSet<String> set = new HashMultiSet<>();
@@ -84,6 +96,18 @@ public class HashMultiSetTest<T> extends AbstractMultiSetTest<T> {
             replaceInt(bytes, marker, count);
             assertThrows(InvalidObjectException.class, () -> deserialize(bytes));
         }
+    }
+
+    @Test
+    void testDeserializeRejectsRepeatedElement() throws Exception {
+        final HashMultiSet<String> set = new HashMultiSet<>();
+        set.add("X", 3);
+        set.add("Y", 4);
+        final byte[] bytes = serialize(set);
+        assertEquals(set, deserialize(bytes));
+        // turn "Y" into a second "X": TC_STRING, two length bytes, one character
+        replaceInt(bytes, ObjectStreamConstants.TC_STRING << 24 | 1 << 8 | 'Y', ObjectStreamConstants.TC_STRING << 24 | 1 << 8 | 'X');
+        assertThrows(InvalidObjectException.class, () -> deserialize(bytes));
     }
 
 //    void testCreate() throws Exception {

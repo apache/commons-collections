@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.InvalidObjectException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -74,6 +75,19 @@ public class ArrayListValuedHashMapTest<K, V> extends AbstractMultiValuedMapTest
         map.put((K) "key", (V) "sleutel");
         final ListValuedMap<K, V> copy = new ArrayListValuedHashMap<>(map);
         assertEquals(map, copy);
+    }
+
+    @Test
+    void testDeserializeRejectsNegativeCounts() throws Exception {
+        final ListValuedMap<String, String> listMap = new ArrayListValuedHashMap<>();
+        listMap.putAll("A", Arrays.asList("W", "X", "Y", "Z"));
+        listMap.put("B", "W");
+        // two keys, one of them with four values: each count is the only int with its value in the stream
+        for (final int count : new int[] { 2, 4 }) {
+            final byte[] bytes = serialize(listMap);
+            replaceInt(bytes, count, -count);
+            assertThrows(InvalidObjectException.class, () -> deserialize(bytes));
+        }
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })

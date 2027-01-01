@@ -37,6 +37,7 @@
     <action type="fix" dev="ggregory" due-to="Gary Gregory">Fix AbstractReferenceMap.ReferenceEntry.setValue(V) to throw NullPointerException on null input (contract).</action>
     <action type="fix" dev="ggregory" due-to="Manfred Baedke, Gary Gregory" issue="COLLECTIONS-900">Preserve iteration state, subclass behavior, and later child additions when chaining IteratorChain instances. Reject detected cycles during traversal and removal (#730, #755).</action>
     <action type="fix" dev="ggregory" due-to="João Victor Emmanuell, Gary Gregory">[javadoc] Fix typo in CountingBloomFilter (#768).</action>
+    <action type="fix" dev="ggregory" due-to="Manoj Kumar">Reject repeated elements and negative counts when deserializing bags, multisets, and multi-valued maps.</action>
     <!-- ADD -->
     <!-- UPDATE -->
     <action type="update" dev="ggregory" due-to="Gary Gregory">Bump org.apache.commons:commons-parent from 104 to 108.</action>

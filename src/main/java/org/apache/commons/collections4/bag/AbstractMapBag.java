@@ -304,6 +304,9 @@ public abstract class AbstractMapBag<E> implements Bag<E> {
             throws IOException, ClassNotFoundException {
         this.map = map;
         final int entrySize = in.readInt();
+        if (entrySize < 0) {
+            throw new InvalidObjectException("Invalid number of entries (must be >= 0): " + entrySize);
+        }
         for (int i = 0; i < entrySize; i++) {
             @SuppressWarnings("unchecked") // This will fail at runtime if the stream is incorrect
             final E obj = (E) in.readObject();
@@ -311,7 +314,9 @@ public abstract class AbstractMapBag<E> implements Bag<E> {
             if (count < 1) {
                 throw new InvalidObjectException("Invalid count for entry (must be >= 1): " + count);
             }
-            map.put(obj, new MutableInteger(count));
+            if (map.put(obj, new MutableInteger(count)) != null) {
+                throw new InvalidObjectException("Repeated element in stream");
+            }
             size += count;
         }
     }
