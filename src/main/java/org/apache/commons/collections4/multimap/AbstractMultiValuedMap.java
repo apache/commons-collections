@@ -17,6 +17,7 @@
 package org.apache.commons.collections4.multimap;
 
 import java.io.IOException;
+import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.AbstractCollection;
@@ -647,11 +648,17 @@ public abstract class AbstractMultiValuedMap<K, V> implements MultiValuedMap<K, 
     protected void doReadObject(final ObjectInputStream in)
             throws IOException, ClassNotFoundException {
         final int entrySize = in.readInt();
+        if (entrySize < 0) {
+            throw new InvalidObjectException("Invalid number of entries (must be >= 0): " + entrySize);
+        }
         for (int i = 0; i < entrySize; i++) {
             @SuppressWarnings("unchecked") // This will fail at runtime if the stream is incorrect
             final K key = (K) in.readObject();
             final Collection<V> values = get(key);
             final int valueSize = in.readInt();
+            if (valueSize < 0) {
+                throw new InvalidObjectException("Invalid number of values for key (must be >= 0): " + valueSize);
+            }
             for (int j = 0; j < valueSize; j++) {
                 @SuppressWarnings("unchecked") // see above
                 final V value = (V) in.readObject();

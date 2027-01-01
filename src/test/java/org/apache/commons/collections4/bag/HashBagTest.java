@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.InvalidObjectException;
+import java.io.ObjectStreamConstants;
 
 import org.apache.commons.collections4.Bag;
 import org.junit.jupiter.api.Test;
@@ -65,6 +66,17 @@ public class HashBagTest<T> extends AbstractBagTest<T> {
     }
 
     @Test
+    void testDeserializeRejectsNegativeEntryCount() throws Exception {
+        final HashBag<String> bag = new HashBag<>();
+        bag.add("X");
+        bag.add("Y");
+        final byte[] bytes = serialize(bag);
+        // the number of entries is the only int with this value in the stream
+        replaceInt(bytes, 2, -2);
+        assertThrows(InvalidObjectException.class, () -> deserialize(bytes));
+    }
+
+    @Test
     void testDeserializeRejectsNonPositiveCount() throws Exception {
         final int marker = 0x11223344;
         final HashBag<String> bag = new HashBag<>();
@@ -75,6 +87,18 @@ public class HashBagTest<T> extends AbstractBagTest<T> {
             replaceInt(bytes, marker, count);
             assertThrows(InvalidObjectException.class, () -> deserialize(bytes));
         }
+    }
+
+    @Test
+    void testDeserializeRejectsRepeatedElement() throws Exception {
+        final HashBag<String> bag = new HashBag<>();
+        bag.add("X", 3);
+        bag.add("Y", 4);
+        final byte[] bytes = serialize(bag);
+        assertEquals(bag, deserialize(bytes));
+        // turn "Y" into a second "X": TC_STRING, two length bytes, one character
+        replaceInt(bytes, ObjectStreamConstants.TC_STRING << 24 | 1 << 8 | 'Y', ObjectStreamConstants.TC_STRING << 24 | 1 << 8 | 'X');
+        assertThrows(InvalidObjectException.class, () -> deserialize(bytes));
     }
 
 //    void testCreate() throws Exception {
